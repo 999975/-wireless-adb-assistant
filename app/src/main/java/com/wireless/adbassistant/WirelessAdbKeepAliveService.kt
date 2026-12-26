@@ -59,7 +59,7 @@ class WirelessAdbKeepAliveService : Service() {
     }
 
     private fun monitorLoop() {
-        var lastStartAttempt = 0L
+        var lastStartAttempt = -START_RETRY_INTERVAL_MS
         while (running) {
             try {
                 if (!Shizuku.pingBinder() ||
