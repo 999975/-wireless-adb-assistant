@@ -18,7 +18,7 @@ function Find-Adb {
 }
 
 function Save-Endpoint([string]$Endpoint) {
-    if ($Endpoint -notmatch '^\d{1,3}(?:\.\d{1,3}){3}:5555$') { return }
+    if ($Endpoint -notmatch "^\d{1,3}(?:\.\d{1,3}){3}:5555$") { return }
     if (-not $script:wirelessEndpoints.Contains($Endpoint)) {
         [void]$script:wirelessEndpoints.Add($Endpoint)
         @($script:wirelessEndpoints) | Set-Content -Path $script:endpointFile -Encoding ASCII
@@ -28,12 +28,12 @@ function Save-Endpoint([string]$Endpoint) {
 
 function Get-WifiIp([string]$Serial) {
     $route = (& $script:adb -s $Serial shell ip route get 8.8.8.8 2>$null | Out-String)
-    if ($route -match '\bsrc\s+(\d{1,3}(?:\.\d{1,3}){3})') {
+    if ($route -match "\bsrc\s+(\d{1,3}(?:\.\d{1,3}){3})") {
         return $Matches[1]
     }
     foreach ($name in @("dhcp.wlan0.ipaddress", "dhcp.wifi.ipaddress")) {
         $fallback = (& $script:adb -s $Serial shell getprop $name 2>$null | Out-String).Trim()
-        if ($fallback -match '^\d{1,3}(?:\.\d{1,3}){3}$' -and $fallback -ne '0.0.0.0') {
+        if ($fallback -match "^\d{1,3}(?:\.\d{1,3}){3}$" -and $fallback -ne "0.0.0.0") {
             return $fallback
         }
     }
@@ -63,13 +63,13 @@ Write-Host "断线时只尝试 adb connect，不会关闭设备端无线 ADB。"
 Write-Host "按 Ctrl+C 退出。ADB：$script:adb"
 Write-Host ""
 
-$handledUsb = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-$script:wirelessEndpoints = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+$handledUsb = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+$script:wirelessEndpoints = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
 $usbIpBySerial = @{}
 if (Test-Path $script:endpointFile) {
     foreach ($saved in (Get-Content $script:endpointFile -ErrorAction SilentlyContinue)) {
         $saved = $saved.Trim()
-        if ($saved -match '^\d{1,3}(?:\.\d{1,3}){3}:5555$') {
+        if ($saved -match "^\d{1,3}(?:\.\d{1,3}){3}:5555$") {
             [void]$script:wirelessEndpoints.Add($saved)
             Write-Host "已恢复保存的无线地址：$saved"
         }
@@ -79,11 +79,11 @@ $nextWirelessCheck = Get-Date
 
 while ($true) {
     $raw = & $script:adb devices 2>&1
-    $presentUsb = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $presentUsb = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($line in $raw) {
-        if ($line -match '^\s*(\S+)\s+device(?:\s|$)') {
+        if ($line -match "^\s*(\S+)\s+device(?:\s|$)") {
             $serial = $Matches[1]
-            if ($serial -notmatch ':' -and $serial -notmatch '^emulator-') {
+            if ($serial -notmatch ":" -and $serial -notmatch "^emulator-") {
                 [void]$presentUsb.Add($serial)
             }
         }
