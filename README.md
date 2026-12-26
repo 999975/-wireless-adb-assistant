@@ -9,6 +9,7 @@ Android 7.0+ 的 Shizuku 辅助无线 ADB 管理工具。使用 Shizuku Shell UI
 - 检查 `/proc/net/tcp` 与 `/proc/net/tcp6` 中 5555 是否处于 LISTEN
 - 显示 Wi-Fi IP 与连接地址
 - 尝试关闭无线 ADB，并以真实监听状态复核
+- 前台服务每 5 秒检查 `adb_enabled`，关闭时尝试通过 Shizuku Shell 重新开启 USB 调试
 
 ## 重要限制
 Shell UID 通常不能执行需要 init/root 权限的 `start adbd`、`stop adbd`。属性设置成功不代表 adbd 已启动，也不代表 5555 正在监听。应用只会在检测到真实监听后报告端口已开放。
@@ -17,6 +18,12 @@ Shell UID 通常不能执行需要 init/root 权限的 `start adbd`、`stop adbd
 
 ## 构建
 GitHub Actions 自动构建 Debug APK。最低 Android 7.0（API 24），JDK 17，Android Gradle Plugin 8.2.2。
+
+## USB 调试自动保持
+
+在应用内点击「开启自动保持 USB 调试（每 5 秒检查）」后，会启动前台服务并显示持续通知。服务运行期间每 5 秒读取 `settings get global adb_enabled`；发现不是 `1` 时执行 `settings put global adb_enabled 1`，然后再次读取确认。点击「停止自动保持 USB 调试」即可停止服务。
+
+该功能只保持 Android 的 USB 调试设置，不等于启动 `adbd`。它不能在 Shell UID 无权启动服务时强制启动 `adbd`，不能覆盖华为系统策略，也不能保证应用被强行停止、Shizuku 服务停止或设备重启后仍持续运行。是否真正能通过 USB ADB 连接，仍需电脑端 `adb devices` 验证。
 
 ## Windows USB 自动开启无线 ADB
 
