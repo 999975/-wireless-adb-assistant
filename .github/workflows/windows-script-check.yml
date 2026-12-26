@@ -22,8 +22,9 @@ jobs:
           foreach ($file in $files) {
             $tokens = $null
             $errors = $null
-            [System.Management.Automation.Language.Parser]::ParseFile(
-              $file.FullName,
+            $source = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8
+            [System.Management.Automation.Language.Parser]::ParseInput(
+              $source,
               [ref]$tokens,
               [ref]$errors
             ) | Out-Null
@@ -44,8 +45,9 @@ jobs:
           if ($source -notmatch 'while \(\$true\)') { throw "Missing persistent watchdog loop" }
           $tokens = $null
           $errors = $null
-          $ast = [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path $path),
+          $source = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+          $ast = [System.Management.Automation.Language.Parser]::ParseInput(
+            $source,
             [ref]$tokens,
             [ref]$errors
           )
