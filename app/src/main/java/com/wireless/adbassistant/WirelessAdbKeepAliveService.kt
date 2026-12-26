@@ -67,12 +67,24 @@ class WirelessAdbKeepAliveService : Service() {
                 ) {
                     updateNotification("等待 Shizuku 连接并授权")
                 } else {
+                    // Keep the Android USB debugging master switch enabled.
+                    var usbDebugEnabled = runShell("settings get global adb_enabled").trim()
+                    if (usbDebugEnabled != "1") {
+                        runShell("settings put global adb_enabled 1")
+                        usbDebugEnabled = runShell("settings get global adb_enabled").trim()
+                    }
+
                     var listening = isPortListening()
                     var adbdState = runShell("getprop init.svc.adbd").trim()
                     var port = runShell("getprop service.adb.tcp.port").trim()
+                    val usbState = if (usbDebugEnabled == "1") {
+                        "USB 调试已开启"
+                    } else {
+                        "USB 调试未开启（系统拒绝修改）"
+                    }
 
                     if (listening) {
-                        updateNotification("无线 ADB 5555 正在监听 · 每 1 秒检测")
+                        updateNotification("$usbState；无线 ADB 5555 正在监听 · 每 1 秒检测")
                     } else {
                         val now = SystemClock.elapsedRealtime()
                         if (now - lastStartAttempt >= START_RETRY_INTERVAL_MS) {
@@ -90,11 +102,11 @@ class WirelessAdbKeepAliveService : Service() {
                         }
 
                         if (listening) {
-                            updateNotification("无线 ADB 5555 正在监听 · 每 1 秒检测")
+                            updateNotification("$usbState；无线 ADB 5555 正在监听 · 每 1 秒检测")
                         } else if (adbdState == "stopped" || adbdState.isBlank()) {
-                            updateNotification("5555 未启动：请 USB 连接电脑执行 adb tcpip 5555")
+                            updateNotification("$usbState；5555 未启动，请 USB 连接电脑执行 adb tcpip 5555")
                         } else {
-                            updateNotification("adbd=$adbdState，端口 $port；5555 尚未监听")
+                            updateNotification("$usbState；adbd=$adbdState，端口 $port；5555 尚未监听")
                         }
                     }
                 }
