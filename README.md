@@ -54,6 +54,17 @@ Windows 脚本会在 USB 连接时执行 `adb tcpip 5555` 并记住平板的 Wi-
 
 请不要关闭 PowerShell 窗口；按 Ctrl+C 才会停止守护。电脑重启后需要重新启动该脚本（如需开机自动运行，可将 BAT 文件加入 Windows 任务计划程序）。如果平板重启、Wi-Fi 地址变化或系统停止 adbd，旧地址可能无法连接；当 5555 已不再监听时，电脑不能通过已关闭的无线端口自行启动 adbd，需要重新 USB 连接并执行 `adb tcpip 5555`。脚本的“重连”是维持连接，不是绕过 Android 系统权限重新启动 adbd。
 
+### Windows 登录自动守护（新增）
+
+在 `windows` 文件夹中双击 `安装开机自动守护.bat`，即可为当前 Windows 用户创建登录任务。任务会在用户登录后隐藏启动 PowerShell 守护程序；不需要管理员权限。再次登录 Windows 时，会自动恢复检测。
+
+- 已登记的 `IP:5555` 会保存到 `%LOCALAPPDATA%\WirelessAdbAssistant\endpoints.txt`，电脑重新登录后会继续尝试连接。
+- 守护输出会追加保存到 `%LOCALAPPDATA%\WirelessAdbAssistant\守护日志.txt`。
+- 如需取消登录自动启动，双击 `取消开机自动守护.bat`。
+- 任务只在当前用户登录后运行；Windows 登录前不会运行。若电脑关机或睡眠，守护也会暂停。
+- 保存的 IP 如果因路由器 DHCP 变化而改变，需要重新插 USB 让脚本读取新地址并执行 `adb tcpip 5555`。
+- 自动登录任务只恢复电脑端监测和重连；不能在平板 adbd 已停止时远程启动它。
+
 ## 构建
 
 GitHub Actions 自动构建 Debug APK。最低 Android 7.0（API 24），JDK 17，Android Gradle Plugin 8.2.2。
