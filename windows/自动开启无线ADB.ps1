@@ -19,10 +19,12 @@ function Find-Adb {
 
 function Save-Endpoint([string]$Endpoint) {
     if ($Endpoint -notmatch "^\d{1,3}(?:\.\d{1,3}){3}:5555$") { return }
-    if (-not $script:wirelessEndpoints.Contains($Endpoint)) {
+    if (-not $script:wirelessEndpoints.Contains($Endpoint) -or $script:wirelessEndpoints.Count -ne 1) {
+        # 本助手当前按单台平板设计：新地址替换旧地址，避免 DHCP 变更后永久重试过期 IP。
+        $script:wirelessEndpoints.Clear()
         [void]$script:wirelessEndpoints.Add($Endpoint)
-        @($script:wirelessEndpoints) | Set-Content -Path $script:endpointFile -Encoding ASCII
-        Write-Host "已保存无线地址：$Endpoint" -ForegroundColor Cyan
+        @($Endpoint) | Set-Content -Path $script:endpointFile -Encoding ASCII
+        Write-Host "已更新无线地址：$Endpoint" -ForegroundColor Cyan
     }
 }
 
@@ -30,6 +32,13 @@ function Get-WifiIp([string]$Serial) {
     $route = (& $script:adb -s $Serial shell ip route get 8.8.8.8 2>$null | Out-String)
     if ($route -match "\bsrc\s+(\d{1,3}(?:\.\d{1,3}){3})") {
         return $Matches[1]
+    }
+    $iface = (& $script:adb -s $Serial shell ip -f inet addr show wlan0 2>$null | Out-String)
+    if ($iface -match "inets+(d{1,3}(?:.d{1,3}){3})/") {
+        $ifaceIp = $Matches[1]
+        if ($ifaceIp -ne "0.0.0.0" -and $ifaceIp -notmatch "^169.254.") {
+            return $ifaceIp
+        }
     }
     foreach ($name in @("dhcp.wlan0.ipaddress", "dhcp.wifi.ipaddress")) {
         $fallback = (& $script:adb -s $Serial shell getprop $name 2>$null | Out-String).Trim()
@@ -74,6 +83,9 @@ if (Test-Path $script:endpointFile) {
             Write-Host "已恢复保存的无线地址：$saved"
         }
     }
+}
+if ($script:wirelessEndpoints.Count -gt 0) {
+    Write-Host "已恢复无线地址：$(@($script:wirelessEndpoints)[0])"
 }
 $nextWirelessCheck = Get-Date
 
