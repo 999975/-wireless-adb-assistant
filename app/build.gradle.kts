@@ -20,5 +20,6 @@ android {
     kotlinOptions { jvmTarget = "1.8" }
 }
 dependencies {
-    implementation("dev.rikka.shizuku:api:13.1.5")
+    // API 13.x makes newProcess private; 12.2.0 retains the public API used by this app.
+    implementation("dev.rikka.shizuku:api:12.2.0")
 }
