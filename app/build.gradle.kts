@@ -9,8 +9,8 @@ android {
         applicationId = "com.wireless.adbassistant"
         minSdk = 24
         targetSdk = 28
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
@@ -20,6 +20,7 @@ android {
     kotlinOptions { jvmTarget = "1.8" }
 }
 dependencies {
-    // API 13.x makes newProcess private; 12.2.0 retains the public API used by this app.
+    // Keep API and provider versions aligned; API 12.2.0 retains the public newProcess API.
     implementation("dev.rikka.shizuku:api:12.2.0")
+    implementation("dev.rikka.shizuku:provider:12.2.0")
 }
