@@ -13,6 +13,9 @@ Android 7.0+ 的 Shizuku 辅助无线 ADB 管理工具。使用 Shizuku Shell UI
 - Shizuku Binder 暂时断开时服务保持等待，每秒轮询；Shizuku 恢复且授权仍有效后继续检测
 - 前台服务每 1 秒检查 USB 调试状态及 `/proc/net/tcp`、`/proc/net/tcp6`；只有检测到 5555 的 LISTEN 状态才报告无线 ADB 已启动
 - 启动命令每 30 秒最多重试一次，避免每秒重复调用启动命令
+- 主界面独立显示 Shizuku 授权、USB 调试开关、adbd 服务状态和设备端 TCP 5555 监听状态
+- 每次进入应用或从后台返回时重新检测；未授权时明确显示无法读取，不猜测设备端口状态
+- 端口监听判断依据为 `/proc/net/tcp` 与 `/proc/net/tcp6` 中本地端口 5555 且状态为 LISTEN（`0A`），不是仅检查端口属性
 - 显示 Wi-Fi IP 与连接地址
 - 可手动停止自动保持服务
 
