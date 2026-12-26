@@ -16,7 +16,9 @@ Android 7.0+ 的 Shizuku 辅助无线 ADB 管理工具。使用 Shizuku Shell UI
 
 ## 重要权限限制
 
-USB 调试保持功能会在服务运行期间每秒读取 `settings get global adb_enabled`；如果不是 `1`，就尝试执行 `settings put global adb_enabled 1` 并重新读取验证。它不是系统级永久锁定，Shizuku 断开、服务被系统杀死、应用被强制停止或设备重启后，无法保证持续保持。华为系统策略也可能拒绝修改该设置。\n\nShizuku Shell UID 通常不能执行需要 init/root 权限的 `start adbd`。本应用会进行一次尽力启动尝试，但 Shell 权限不足时，系统会拒绝启动。设置端口属性成功不代表 adbd 已启动，也不代表 5555 正在监听。
+USB 调试保持功能会在服务运行期间每秒读取 `settings get global adb_enabled`；如果不是 `1`，就尝试执行 `settings put global adb_enabled 1` 并重新读取验证。它不是系统级永久锁定，Shizuku 断开、服务被系统杀死、应用被强制停止或设备重启后，无法保证持续保持。华为系统策略也可能拒绝修改该设置。
+
+Shizuku Shell UID 通常不能执行需要 init/root 权限的 `start adbd`。本应用会进行一次尽力启动尝试，但 Shell 权限不足时，系统会拒绝启动。设置端口属性成功不代表 adbd 已启动，也不代表 5555 正在监听。
 
 如果状态显示 `adbd=stopped` 或 5555 未监听，请使用传统可靠方式：
 
