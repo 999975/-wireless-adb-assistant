@@ -52,7 +52,7 @@ Shizuku Shell UID 通常不能执行需要 init/root 权限的 `start adbd`。�
 
 Windows 脚本会在 USB 连接时执行 `adb tcpip 5555` 并记住平板的 Wi-Fi 地址。USB 拔出后，PowerShell 窗口不会退出；只要脚本仍在运行，电脑就会每 5 秒检查已登记的 `平板IP:5555`，连接断开时自动执行 `adb connect` 并验证状态。脚本不会执行 `adb usb`、`adb disconnect` 或停止设备端 adbd 的命令。
 
-请不要关闭 PowerShell 窗口；按 Ctrl+C 才会停止守护。电脑重启后需要重新启动该脚本（如需开机自动运行，可将 BAT 文件加入 Windows 任务计划程序）。如果平板重启、Wi-Fi 地址变化或系统停止 adbd，旧地址可能无法连接；当 5555 已不再监听时，电脑不能通过已关闭的无线端口自行启动 adbd，需要重新 USB 连接并执行 `adb tcpip 5555`。脚本的“重连”是维持连接，不是绕过 Android 系统权限重新启动 adbd。
+手动运行时请不要关闭 PowerShell 窗口；按 Ctrl+C 才会停止守护。使用登录自动守护安装器后，任务会在当前用户登录时启动，并配置程序异常退出后的自动重启（最多 10 次，每次间隔 1 分钟）。如果平板重启、Wi-Fi 地址变化或系统停止 adbd，旧地址可能无法连接；当 5555 已不再监听时，电脑不能通过已关闭的无线端口自行启动 adbd，需要重新 USB 连接并执行 `adb tcpip 5555`。脚本的“重连”是维持连接，不是绕过 Android 系统权限重新启动 adbd。
 
 ### Windows 登录自动守护（新增）
 
@@ -64,6 +64,7 @@ Windows 脚本会在 USB 连接时执行 `adb tcpip 5555` 并记住平板的 Wi-
 - 任务只在当前用户登录后运行；Windows 登录前不会运行。若电脑关机或睡眠，守护也会暂停。
 - 保存的 IP 如果因路由器 DHCP 变化而改变，需要重新插 USB 让脚本读取新地址并执行 `adb tcpip 5555`。
 - 自动登录任务只恢复电脑端监测和重连；不能在平板 adbd 已停止时远程启动它。
+- 仓库的 Windows CI 会使用 Windows PowerShell 5.1 检查脚本语法，并检查守护脚本未包含关闭无线 ADB 的命令。
 
 ## 构建
 
