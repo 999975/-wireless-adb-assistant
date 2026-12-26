@@ -3,27 +3,29 @@
 Android 7.0+ 的 Shizuku 辅助无线 ADB 管理工具。使用 Shizuku Shell UID（uid=2000），不需要 Root。
 
 ## 功能
+
 - 检查 Shizuku Binder 与授权状态
-- 设置 `service.adb.tcp.port=5555` 并尝试启动 adbd
-- 读取 `init.svc.adbd`
-- 检查 `/proc/net/tcp` 与 `/proc/net/tcp6` 中 5555 是否处于 LISTEN
+- 自动尝试启用 TCP 5555：设置 `adb_enabled=1`、`service.adb.tcp.port=5555`，并尝试启动 adbd
+- 应用打开且 Shizuku 已授权时，自动启动前台无线 ADB 保持服务
+- 服务每 1 秒检查 `/proc/net/tcp` 和 `/proc/net/tcp6`，只在检测到 5555 的 LISTEN 状态后报告已启动
+- 启动命令每 30 秒最多重试一次，避免每秒重复调用启动命令
 - 显示 Wi-Fi IP 与连接地址
-- 尝试关闭无线 ADB，并以真实监听状态复核
-- 前台服务每 1 秒检查 `adb_enabled`，关闭时尝试通过 Shizuku Shell 重新开启 USB 调试
+- 可手动停止自动保持服务
 
-## 重要限制
-Shell UID 通常不能执行需要 init/root 权限的 `start adbd`、`stop adbd`。属性设置成功不代表 adbd 已启动，也不代表 5555 正在监听。应用只会在检测到真实监听后报告端口已开放。
+## 重要权限限制
 
-无线 ADB 会暴露设备调试入口。只在可信网络使用，并保留 Android ADB 密钥认证；本应用不绕过认证。
+Shizuku Shell UID 通常不能执行需要 init/root 权限的 `start adbd`。本应用会进行一次尽力启动尝试，但 Shell 权限不足时，系统会拒绝启动。设置端口属性成功不代表 adbd 已启动，也不代表 5555 正在监听。
 
-## 构建
-GitHub Actions 自动构建 Debug APK。最低 Android 7.0（API 24），JDK 17，Android Gradle Plugin 8.2.2。
+如果状态显示 `adbd=stopped` 或 5555 未监听，请使用传统可靠方式：
 
-## USB 调试自动保持
+1. 平板开启开发者选项中的 USB 调试，并用 USB 数据线连接电脑。
+2. 在电脑端确认设备已授权：`adb devices`。
+3. 在电脑 ADB 终端执行：`adb tcpip 5555`。
+4. 回到应用检测，确认 5555 显示监听中；然后可通过同一可信 Wi-Fi 下的 `平板IP:5555` 连接。
 
-在应用内点击「开启自动保持 USB 调试（每 1 秒检查）」后，会启动前台服务并显示持续通知。服务运行期间每 1 秒读取 `settings get global adb_enabled`；发现不是 `1` 时执行 `settings put global adb_enabled 1`，然后再次读取确认。点击「停止自动保持 USB 调试」即可停止服务。
+电脑端 `adb tcpip 5555` 才能在当前设备权限条件下启动无线 ADB。USB 拔出后，本应用和 Windows 脚本都不会主动执行关闭无线 ADB 的命令。
 
-该功能只保持 Android 的 USB 调试设置，不等于启动 `adbd`。它不能在 Shell UID 无权启动服务时强制启动 `adbd`，不能覆盖华为系统策略，也不能保证应用被强行停止、Shizuku 服务停止或设备重启后仍持续运行。是否真正能通过 USB ADB 连接，仍需电脑端 `adb devices` 验证。
+无线 ADB 会暴露设备调试入口。只在可信网络使用，并保留 Android ADB 密钥认证；本应用不绕过认证，也不承诺突破华为系统权限或在设备重启后自动开启。
 
 ## Windows USB 自动开启无线 ADB
 
@@ -38,4 +40,6 @@ GitHub Actions 自动构建 Debug APK。最低 Android 7.0（API 24），JDK 17�
 
 脚本需要保持运行，才能监测之后新插入的 USB ADB 设备。首次运行时请保持平板与电脑连接，并确保平板已连接 Wi-Fi。若电脑尚未获得 ADB 授权，先在平板确认 RSA 授权提示。
 
-注意：脚本只能在电脑端 ADB 已识别并授权设备后工作。它不会绕过 Android 的 ADB 密钥认证，也不会在 USB 拔出时关闭无线 ADB。无线 ADB 是否可用以脚本的连接验证及平板端 5555 监听检测为准。
+## 构建
+
+GitHub Actions 自动构建 Debug APK。最低 Android 7.0（API 24），JDK 17，Android Gradle Plugin 8.2.2。
