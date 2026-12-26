@@ -3,6 +3,16 @@
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="无线 ADB 助手">
+
+        <!-- Shizuku Binder provider: required for the app to receive the Shizuku service. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
