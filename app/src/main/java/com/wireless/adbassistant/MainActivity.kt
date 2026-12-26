@@ -2,6 +2,8 @@ package com.wireless.adbassistant
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
 import android.os.Bundle
@@ -85,6 +87,8 @@ class MainActivity : Activity() {
         action("检查 / 申请 Shizuku 授权") { requestShizukuPermission() }
         action("启动无线 ADB 5555") { startWirelessAdb() }
         action("开启 USB 调试") { enableUsbDebugging() }
+        action("开启自动保持 USB 调试（每 5 秒检查）") { startUsbKeepAlive() }
+        action("停止自动保持 USB 调试") { stopUsbKeepAlive() }
         action("检测端口") { refreshStatus() }
         action("关闭无线 ADB") { stopWirelessAdb() }
 
@@ -171,6 +175,36 @@ class MainActivity : Activity() {
 
     private fun finishOperation() {
         busy.set(false)
+    }
+
+    private fun startUsbKeepAlive() {
+        if (!hasShizukuPermission()) {
+            appendLog("自动保持 USB 调试需要 Shizuku 已连接并授权。")
+            requestShizukuPermission()
+            return
+        }
+        try {
+            val intent = Intent(this, UsbDebugKeepAliveService::class.java)
+                .setAction(UsbDebugKeepAliveService.ACTION_START)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+            appendLog("已启动前台自动保持服务：每 5 秒检查 USB 调试开关；若为关闭状态则尝试重新开启。")
+            appendLog("请保持 Shizuku 服务运行。系统若拒绝 Shell 修改或停止 adbd，本功能无法突破系统权限。")
+        } catch (e: Exception) {
+            appendLog("启动自动保持服务失败：${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    private fun stopUsbKeepAlive() {
+        try {
+            stopService(Intent(this, UsbDebugKeepAliveService::class.java))
+            appendLog("已请求停止 USB 调试自动保持服务。")
+        } catch (e: Exception) {
+            appendLog("停止自动保持服务失败：${e.message ?: e.javaClass.simpleName}")
+        }
     }
 
     private fun enableUsbDebugging() {
