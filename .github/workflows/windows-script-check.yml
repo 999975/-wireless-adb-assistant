@@ -1,0 +1,66 @@
+name: Windows PowerShell Script Validation
+
+on:
+  push:
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows-script-check.yml"
+  pull_request:
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows-script-check.yml"
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell 5.1 scripts
+        shell: powershell
+        run: |
+          $files = Get-ChildItem windows -Filter *.ps1
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $file.FullName,
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              throw "PowerShell syntax validation failed: $($file.Name)"
+            }
+            Write-Host "Syntax OK: $($file.Name)"
+          }
+      - name: Verify watchdog safety requirements
+        shell: powershell
+        run: |
+          $path = "windows/自动开启无线ADB.ps1"
+          $source = Get-Content $path -Raw
+          if ($source -notmatch 'tcpip 5555') { throw "Missing adb tcpip 5555" }
+          if ($source -notmatch 'adb connect') { throw "Missing wireless reconnect" }
+          if ($source -notmatch 'endpoints.txt') { throw "Missing saved endpoint support" }
+          if ($source -notmatch 'while \(\$true\)') { throw "Missing persistent watchdog loop" }
+          $tokens = $null
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path $path),
+            [ref]$tokens,
+            [ref]$errors
+          )
+          $commands = $ast.FindAll({
+            param($node)
+            $node -is [System.Management.Automation.Language.CommandAst]
+          }, $true)
+          foreach ($command in $commands) {
+            $name = $command.GetCommandName()
+            $text = $command.Extent.Text
+            if ($name -eq "adb" -and $text -match '\badb\s+(usb|disconnect)\b') {
+              throw "Forbidden command found: $text"
+            }
+            if ($text -match '\bstop\s+adbd\b') {
+              throw "Forbidden adbd shutdown command found: $text"
+            }
+          }
+          Write-Host "Watchdog safety checks passed."
