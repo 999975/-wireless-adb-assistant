@@ -34,7 +34,7 @@ function Get-WifiIp([string]$Serial) {
         return $Matches[1]
     }
     $iface = (& $script:adb -s $Serial shell ip -f inet addr show wlan0 2>$null | Out-String)
-    if ($iface -match "inets+(d{1,3}(?:.d{1,3}){3})/") {
+    if ($iface -match "inet\s+(\d{1,3}(?:\.\d{1,3}){3})/") {
         $ifaceIp = $Matches[1]
         if ($ifaceIp -ne "0.0.0.0" -and $ifaceIp -notmatch "^169.254.") {
             return $ifaceIp
@@ -105,14 +105,14 @@ while ($true) {
         if (-not $presentUsb.Contains($old)) {
             [void]$handledUsb.Remove($old)
             $usbIpBySerial.Remove($old)
-            Write-Host "[$(Get-Date)] USB 已拔出：$old；无线守护继续运行。" -ForegroundColor Cyan
+            Write-Host "[$(Get-Date -Format "HH:mm:ss")] USB 已拔出：$old；电脑继续守护无线连接。" -ForegroundColor Cyan
         }
     }
 
     foreach ($serial in $presentUsb) {
         if (-not $handledUsb.Contains($serial)) {
             [void]$handledUsb.Add($serial)
-            Write-Host "[$(Get-Date)] 检测到 USB ADB：$serial" -ForegroundColor Yellow
+            Write-Host "[$(Get-Date -Format "HH:mm:ss")] USB ADB 已连接：$serial" -ForegroundColor Yellow
             # 必须在切换 TCP 模式前读取 Wi-Fi IP，因为 adbd 重启时 USB 通道可能断开。
             $ipBeforeTcpip = Get-WifiIp $serial
             Write-Host "正在执行 adb tcpip 5555……"
@@ -144,11 +144,11 @@ while ($true) {
         foreach ($endpoint in @($script:wirelessEndpoints)) {
             $state = (& $script:adb -s $endpoint get-state 2>&1 | Out-String).Trim()
             if ($state -eq "device") {
-                Write-Host "[$(Get-Date)] 无线 ADB 正常：$endpoint" -ForegroundColor Green
+                Write-Host "[$(Get-Date -Format "HH:mm:ss")] 状态：无线 ADB 已连接（$endpoint）" -ForegroundColor Green
                 continue
             }
 
-            Write-Host "[$(Get-Date)] 无线连接未就绪，尝试重连：$endpoint" -ForegroundColor Yellow
+            Write-Host "[$(Get-Date -Format "HH:mm:ss")] 状态：无线 ADB 未连接，正在重试（$endpoint）" -ForegroundColor Yellow
             $connectResult = & $script:adb connect $endpoint 2>&1
             $connectResult | ForEach-Object { Write-Host $_ }
             $verify = (& $script:adb -s $endpoint get-state 2>&1 | Out-String).Trim()
