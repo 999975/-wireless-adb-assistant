@@ -48,6 +48,12 @@ Shizuku Shell UID 通常不能执行需要 init/root 权限的 `start adbd`。�
 
 脚本需要保持运行，才能监测之后新插入的 USB ADB 设备。首次运行时请保持平板与电脑连接，并确保平板已连接 Wi-Fi。若电脑尚未获得 ADB 授权，先在平板确认 RSA 授权提示。
 
+### USB 拔出后的电脑端无线 ADB 守护
+
+Windows 脚本会在 USB 连接时执行 `adb tcpip 5555` 并记住平板的 Wi-Fi 地址。USB 拔出后，PowerShell 窗口不会退出；只要脚本仍在运行，电脑就会每 5 秒检查已登记的 `平板IP:5555`，连接断开时自动执行 `adb connect` 并验证状态。脚本不会执行 `adb usb`、`adb disconnect` 或停止设备端 adbd 的命令。
+
+请不要关闭 PowerShell 窗口；按 Ctrl+C 才会停止守护。电脑重启后需要重新启动该脚本（如需开机自动运行，可将 BAT 文件加入 Windows 任务计划程序）。如果平板重启、Wi-Fi 地址变化或系统停止 adbd，旧地址可能无法连接；当 5555 已不再监听时，电脑不能通过已关闭的无线端口自行启动 adbd，需要重新 USB 连接并执行 `adb tcpip 5555`。脚本的“重连”是维持连接，不是绕过 Android 系统权限重新启动 adbd。
+
 ## 构建
 
 GitHub Actions 自动构建 Debug APK。最低 Android 7.0（API 24），JDK 17，Android Gradle Plugin 8.2.2。
