@@ -9,8 +9,8 @@ android {
         applicationId = "com.wireless.adbassistant"
         minSdk = 24
         targetSdk = 28
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
