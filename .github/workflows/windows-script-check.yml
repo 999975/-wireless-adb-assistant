@@ -37,8 +37,10 @@ jobs:
       - name: Verify watchdog safety requirements
         shell: powershell
         run: |
-          $path = "windows/自动开启无线ADB.ps1"
-          $source = Get-Content $path -Raw
+          $watchdog = Get-ChildItem windows -Filter *.ps1 | Where-Object { $_.Name -like "*ADB.ps1" } | Select-Object -First 1
+          if (-not $watchdog) { throw "Watchdog PowerShell script was not found" }
+          $path = $watchdog.FullName
+          $source = Get-Content -LiteralPath $path -Raw -Encoding UTF8
           if ($source -notmatch 'tcpip 5555') { throw "Missing adb tcpip 5555" }
           if ($source -notmatch 'adb connect') { throw "Missing wireless reconnect" }
           if ($source -notmatch 'endpoints.txt') { throw "Missing saved endpoint support" }
