@@ -88,7 +88,7 @@ class MainActivity : Activity() {
 
         action("检查 / 申请 Shizuku 授权") { requestShizukuPermission() }
         action("立即尝试启动无线 ADB 5555") { startWirelessAdb() }
-        action("开启自动启动与保持无线 ADB 5555（每 1 秒检测）") { startWirelessAdbKeepAlive() }
+        action("开启 USB 调试与无线 ADB 5555 自动保持（每 1 秒检测）") { startWirelessAdbKeepAlive() }
         action("停止自动保持无线 ADB 5555") { stopWirelessAdbKeepAlive() }
         action("检测端口") { refreshStatus() }
         action("关闭无线 ADB") { stopWirelessAdb() }
