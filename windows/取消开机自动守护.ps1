@@ -1,10 +1,11 @@
-# 删除当前 Windows 用户的登录自动启动任务
+# Remove the current user's Windows logon watchdog task.
 $taskName = "Wireless ADB Assistant"
 try {
     Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
-    Write-Host "已取消登录自动启动任务。不会向平板发送关闭无线 ADB 的命令。" -ForegroundColor Green
+    Write-Host "The logon auto-start task was removed. Device wireless ADB was not disabled." -ForegroundColor Green
 } catch {
-    Write-Host "取消失败：$($_.Exception.Message)" -ForegroundColor Red
+    $message = $_.Exception.Message
+    Write-Host ("Unable to remove task: " + $message) -ForegroundColor Red
     exit 1
 }
