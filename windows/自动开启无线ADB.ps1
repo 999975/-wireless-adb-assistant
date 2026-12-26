@@ -101,12 +101,18 @@ while ($true) {
         if (-not $handledUsb.Contains($serial)) {
             [void]$handledUsb.Add($serial)
             Write-Host "[$(Get-Date -Format 'HH:mm:ss')] 检测到 USB ADB：$serial" -ForegroundColor Yellow
+            # 必须在切换 TCP 模式前读取 Wi-Fi IP，因为 adbd 重启时 USB 通道可能断开。
+            $ipBeforeTcpip = Get-WifiIp $serial
             Write-Host "正在执行 adb tcpip 5555……"
             $result = & $script:adb -s $serial tcpip 5555 2>&1
             $exitCode = $LASTEXITCODE
             $result | ForEach-Object { Write-Host $_ }
             if ($exitCode -eq 0) {
                 Write-Host "已向设备发送 tcpip 5555。" -ForegroundColor Green
+                if ($ipBeforeTcpip) {
+                    $usbIpBySerial[$serial] = $ipBeforeTcpip
+                    Save-Endpoint "$($ipBeforeTcpip):5555"
+                }
             } else {
                 Write-Host "tcpip 5555 执行失败，请检查 USB 调试和 RSA 授权。" -ForegroundColor Red
             }
