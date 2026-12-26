@@ -118,7 +118,7 @@ class UsbDebugKeepAliveService : Service() {
         return builder
             .setContentTitle("无线 ADB 助手")
             .setContentText(message)
-            .setSmallIcon(android.R.drawable.stat_sys_data_usb)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setOngoing(true)
             .build()
     }
