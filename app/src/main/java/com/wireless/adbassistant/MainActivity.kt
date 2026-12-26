@@ -19,6 +19,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
     private lateinit var statusView: TextView
+    private lateinit var usbDebugView: TextView
+    private lateinit var adbdView: TextView
+    private lateinit var portView: TextView
     private lateinit var addressView: TextView
     private lateinit var logView: TextView
     private val requestCode = 501
@@ -46,8 +49,12 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             appendLog("注册 Shizuku 回调失败：${e.message ?: e.javaClass.simpleName}")
         }
-        refreshStatus()
         if (hasShizukuPermission()) startWirelessAdbKeepAlive()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshStatus()
     }
 
     override fun onDestroy() {
@@ -81,8 +88,14 @@ class MainActivity : Activity() {
 
         root.addView(text("无线 ADB 助手", 25f))
         root.addView(text("TCP 端口 5555", 20f))
-        statusView = text("状态：正在检测…")
+        statusView = text("Shizuku：正在检测…")
         root.addView(statusView)
+        usbDebugView = text("USB 调试：正在检测…")
+        root.addView(usbDebugView)
+        adbdView = text("adbd 服务：正在检测…")
+        root.addView(adbdView)
+        portView = text("设备端 TCP 5555：正在检测…")
+        root.addView(portView)
         addressView = text("连接地址：获取中…")
         root.addView(addressView)
 
@@ -321,25 +334,40 @@ class MainActivity : Activity() {
             } else {
                 "Shizuku：未连接；请先启动服务"
             }
+            usbDebugView.text = "USB 调试：无法读取（需要 Shizuku 授权）"
+            adbdView.text = "adbd 服务：无法读取"
+            portView.text = "设备端 TCP 5555：无法确认是否监听"
             appendLog("尚无 Shizuku Shell 权限，跳过 Shell 检测。")
             return
         }
         if (!beginOperation()) return
         Thread {
             try {
-                val serviceState = runShell("getprop init.svc.adbd").ifBlank { "空" }
-                val portProperty = runShell("getprop service.adb.tcp.port").ifBlank { "空" }
+                val usbDebug = runShell("settings get global adb_enabled").ifBlank { "未知" }
+                val serviceState = runShell("getprop init.svc.adbd").ifBlank { "未知" }
+                val portProperty = runShell("getprop service.adb.tcp.port").ifBlank { "未设置" }
                 val listening = isPortListening()
                 runOnUiThread {
-                    statusView.text =
-                        "Shizuku：已授权；adbd：$serviceState；" +
-                            "端口属性：$portProperty；5555：${if (listening) "监听中" else "未监听"}"
+                    statusView.text = "Shizuku：已连接并授权"
+                    usbDebugView.text = "USB 调试：${if (usbDebug == "1") "已开启" else "未开启或无法修改"}"
+                    adbdView.text = "adbd 服务：$serviceState"
+                    portView.text = if (listening) {
+                        "设备端 TCP 5555：正在监听（端口属性：$portProperty）"
+                    } else {
+                        "设备端 TCP 5555：未监听（端口属性：$portProperty）"
+                    }
+                    if (!listening && serviceState == "stopped") {
+                        appendLog("提示：Shizuku Shell 无法启动 init 管理的 adbd。请使用 USB 连接电脑执行 adb tcpip 5555。")
+                    }
                     finishOperation()
                 }
             } catch (e: Exception) {
                 appendLog("检测失败：${e.message ?: e.javaClass.simpleName}")
                 runOnUiThread {
-                    statusView.text = "状态：检测失败"
+                    statusView.text = "Shizuku：检测失败"
+                    usbDebugView.text = "USB 调试：无法确认"
+                    adbdView.text = "adbd 服务：无法确认"
+                    portView.text = "设备端 TCP 5555：无法确认"
                     finishOperation()
                 }
             }
