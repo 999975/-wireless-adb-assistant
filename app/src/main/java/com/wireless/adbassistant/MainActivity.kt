@@ -46,6 +46,7 @@ class MainActivity : Activity() {
             appendLog("注册 Shizuku 回调失败：${e.message ?: e.javaClass.simpleName}")
         }
         refreshStatus()
+        if (hasShizukuPermission()) startWirelessAdbKeepAlive()
     }
 
     override fun onDestroy() {
@@ -85,10 +86,9 @@ class MainActivity : Activity() {
         root.addView(addressView)
 
         action("检查 / 申请 Shizuku 授权") { requestShizukuPermission() }
-        action("启动无线 ADB 5555") { startWirelessAdb() }
-        action("开启 USB 调试") { enableUsbDebugging() }
-        action("开启自动保持 USB 调试（每 1 秒检查）") { startUsbKeepAlive() }
-        action("停止自动保持 USB 调试") { stopUsbKeepAlive() }
+        action("立即尝试启动无线 ADB 5555") { startWirelessAdb() }
+        action("开启自动启动与保持无线 ADB 5555（每 1 秒检测）") { startWirelessAdbKeepAlive() }
+        action("停止自动保持无线 ADB 5555") { stopWirelessAdbKeepAlive() }
         action("检测端口") { refreshStatus() }
         action("关闭无线 ADB") { stopWirelessAdb() }
 
@@ -177,31 +177,31 @@ class MainActivity : Activity() {
         busy.set(false)
     }
 
-    private fun startUsbKeepAlive() {
+    private fun startWirelessAdbKeepAlive() {
         if (!hasShizukuPermission()) {
-            appendLog("自动保持 USB 调试需要 Shizuku 已连接并授权。")
+            appendLog("自动启动无线 ADB 5555 需要 Shizuku 已连接并授权。
             requestShizukuPermission()
             return
         }
         try {
-            val intent = Intent(this, UsbDebugKeepAliveService::class.java)
-                .setAction(UsbDebugKeepAliveService.ACTION_START)
+            val intent = Intent(this, WirelessAdbKeepAliveService::class.java)
+                .setAction(WirelessAdbKeepAliveService.ACTION_START)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(intent)
             } else {
                 startService(intent)
             }
-            appendLog("已启动前台自动保持服务：每 1 秒检查 USB 调试开关；若为关闭状态则尝试重新开启。")
-            appendLog("请保持 Shizuku 服务运行。系统若拒绝 Shell 修改或停止 adbd，本功能无法突破系统权限。")
+            appendLog("已启动前台服务：尝试开启 TCP 5555，并每 1 秒检查真实监听状态。")
+            appendLog("应用打开且 Shizuku 已授权时会自动启动此服务；请保持 Shizuku 服务运行。系统若拒绝启动 adbd，需要电脑端 adb tcpip 5555。")
         } catch (e: Exception) {
             appendLog("启动自动保持服务失败：${e.message ?: e.javaClass.simpleName}")
         }
     }
 
-    private fun stopUsbKeepAlive() {
+    private fun stopWirelessAdbKeepAlive() {
         try {
-            stopService(Intent(this, UsbDebugKeepAliveService::class.java))
-            appendLog("已请求停止 USB 调试自动保持服务。")
+            stopService(Intent(this, WirelessAdbKeepAliveService::class.java))
+            appendLog("已请求停止无线 ADB 5555 自动保持服务。")
         } catch (e: Exception) {
             appendLog("停止自动保持服务失败：${e.message ?: e.javaClass.simpleName}")
         }
