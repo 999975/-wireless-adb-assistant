@@ -201,7 +201,15 @@ class MainActivity : Activity() {
                             "init.svc.adbd=$serviceState；" +
                             "5555=${if (listening) "LISTEN" else "未监听"}"
                     )
-                    if (!listening) appendLog("属性设置成功不代表端口已开放。")
+                    if (!listening) {
+                        appendLog("属性设置成功不代表端口已开放。")
+                        if (serviceState == "stopped") {
+                            appendLog("诊断：adbd 仍处于 stopped。当前 Shizuku Shell UID 2000 无权通过 init 启动 adbd（常见报错：start: must be root）。")
+                            appendLog("可行替代：用 USB 将设备连接电脑，在电脑的 ADB 终端执行：adb tcpip 5555")
+                            appendLog("切换后重新检测端口；电脑与平板需处于同一可信 Wi-Fi。此方法需要已有 USB ADB 调试连接。")
+                            appendLog("本应用不会把属性设置成功误报为无线 ADB 已开启，也不会尝试绕过 Android 权限。")
+                        }
+                    }
                     finishOperation()
                 }
             } catch (e: Exception) {
