@@ -61,13 +61,13 @@ class UsbDebugKeepAliveService : Service() {
                 } else {
                     val current = runShell("settings get global adb_enabled")
                     if (current.trim() == "1") {
-                        updateNotification("USB 调试已开启 · 每 5 秒复核")
+                        updateNotification("USB 调试已开启 · 每 1 秒复核")
                     } else {
                         updateNotification("检测到 USB 调试关闭，正在尝试开启")
                         runShell("settings put global adb_enabled 1")
                         val verified = runShell("settings get global adb_enabled").trim()
                         if (verified == "1") {
-                            updateNotification("USB 调试已恢复开启 · 每 5 秒复核")
+                            updateNotification("USB 调试已恢复开启 · 每 1 秒复核")
                         } else {
                             updateNotification("系统拒绝开启 USB 调试，无法保证保持")
                         }
@@ -77,7 +77,7 @@ class UsbDebugKeepAliveService : Service() {
                 updateNotification("检查失败：${e.message ?: e.javaClass.simpleName}")
             }
             try {
-                Thread.sleep(5000)
+                Thread.sleep(1000)
             } catch (_: InterruptedException) {
                 break
             }
