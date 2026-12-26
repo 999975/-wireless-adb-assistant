@@ -5,16 +5,18 @@ Android 7.0+ 的 Shizuku 辅助无线 ADB 管理工具。使用 Shizuku Shell UI
 ## 功能
 
 - 检查 Shizuku Binder 与授权状态
-- 自动尝试启用 TCP 5555：设置 `adb_enabled=1`、`service.adb.tcp.port=5555`，并尝试启动 adbd
+- 每 1 秒检查 USB 调试开关 `adb_enabled`；发现关闭时自动尝试重新开启并复核
+- 自动尝试启用 TCP 5555：设置 `service.adb.tcp.port=5555`，并尝试启动 adbd
 - 应用打开且 Shizuku 已授权时，自动启动前台无线 ADB 保持服务
-- 服务每 1 秒检查 `/proc/net/tcp` 和 `/proc/net/tcp6`，只在检测到 5555 的 LISTEN 状态后报告已启动
+- 前台服务每 1 秒检查 USB 调试状态及 `/proc/net/tcp`、`/proc/net/tcp6`；只有检测到 5555 的 LISTEN 状态才报告无线 ADB 已启动
+- 应用启动且 Shizuku 已授权后自动启动该服务，切换到后台后继续运行
 - 启动命令每 30 秒最多重试一次，避免每秒重复调用启动命令
 - 显示 Wi-Fi IP 与连接地址
 - 可手动停止自动保持服务
 
 ## 重要权限限制
 
-Shizuku Shell UID 通常不能执行需要 init/root 权限的 `start adbd`。本应用会进行一次尽力启动尝试，但 Shell 权限不足时，系统会拒绝启动。设置端口属性成功不代表 adbd 已启动，也不代表 5555 正在监听。
+USB 调试保持功能会在服务运行期间每秒读取 `settings get global adb_enabled`；如果不是 `1`，就尝试执行 `settings put global adb_enabled 1` 并重新读取验证。它不是系统级永久锁定，Shizuku 断开、服务被系统杀死、应用被强制停止或设备重启后，无法保证持续保持。华为系统策略也可能拒绝修改该设置。\n\nShizuku Shell UID 通常不能执行需要 init/root 权限的 `start adbd`。本应用会进行一次尽力启动尝试，但 Shell 权限不足时，系统会拒绝启动。设置端口属性成功不代表 adbd 已启动，也不代表 5555 正在监听。
 
 如果状态显示 `adbd=stopped` 或 5555 未监听，请使用传统可靠方式：
 
