@@ -34,6 +34,7 @@ class MainActivity : Activity() {
                     "Shizuku 授权未通过。"
                 })
                 refreshStatus()
+                if (result == PackageManager.PERMISSION_GRANTED) startWirelessAdbKeepAlive()
             }
         }
 
