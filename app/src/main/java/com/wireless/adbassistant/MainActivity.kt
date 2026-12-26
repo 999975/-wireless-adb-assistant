@@ -179,7 +179,7 @@ class MainActivity : Activity() {
 
     private fun startWirelessAdbKeepAlive() {
         if (!hasShizukuPermission()) {
-            appendLog("自动启动无线 ADB 5555 需要 Shizuku 已连接并授权。
+            appendLog("自动启动无线 ADB 5555 需要 Shizuku 已连接并授权。")
             requestShizukuPermission()
             return
         }
@@ -205,39 +205,6 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             appendLog("停止自动保持服务失败：${e.message ?: e.javaClass.simpleName}")
         }
-    }
-
-    private fun enableUsbDebugging() {
-        if (!hasShizukuPermission()) {
-            appendLog("开启 USB 调试需要 Shizuku 已连接并授权。")
-            requestShizukuPermission()
-            return
-        }
-        if (!beginOperation()) return
-        statusView.text = "状态：正在开启 USB 调试…"
-        Thread {
-            try {
-                runShell("settings put global adb_enabled 1")
-                val adbEnabled = runShell("settings get global adb_enabled")
-                runOnUiThread {
-                    if (adbEnabled == "1") {
-                        statusView.text = "状态：系统 USB 调试开关已启用"
-                        appendLog("复核成功：settings global adb_enabled=1。USB 调试开关已请求开启。")
-                        appendLog("说明：此设置通常会保留，但系统/厂商策略可能在重启或 USB 模式切换后重置；本应用不能绕过系统限制保证永久强制开启。")
-                    } else {
-                        statusView.text = "状态：未能确认 USB 调试已开启"
-                        appendLog("复核失败：adb_enabled=$adbEnabled；请到系统开发者选项中检查 USB 调试。")
-                    }
-                    finishOperation()
-                }
-            } catch (e: Exception) {
-                appendLog("开启 USB 调试失败：${e.message ?: e.javaClass.simpleName}")
-                runOnUiThread {
-                    statusView.text = "状态：开启 USB 调试失败"
-                    finishOperation()
-                }
-            }
-        }.start()
     }
 
     private fun startWirelessAdb() {
